@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   DISCREPANCY_TYPES,
   type DiscrepancyType,
@@ -10,6 +10,7 @@ import {
 } from "@/lib/reconcile/types";
 import { amountToCents, formatCents } from "@/lib/format";
 import DiscrepancyTable from "./DiscrepancyTable";
+import { ExplanationView, useExplain } from "./Explain";
 import TypeChart from "./TypeChart";
 
 type Category = "all" | "money" | "timing" | "data_quality";
@@ -51,7 +52,13 @@ export default function Dashboard({ summary, ranAt, discrepancies }: Props) {
   const filteredAtRiskCents = filtered.reduce((s, d) => s + amountToCents(d.amountAtRisk), 0);
   const typesPresent = [...new Set(discrepancies.map((d) => d.type))];
   const hasFilters = search !== "" || category !== "all" || type !== "all" || severity !== "all";
-
+  // AI explanation of the rows currently shown (top 20, most urgent first).
+  const groupExplain = useExplain();
+  const groupIds = filtered.slice(0, 20).map((d) => d.id);
+  const resetGroupExplain = groupExplain.reset;
+  useEffect(() => {
+    resetGroupExplain(); // filters changed, so the old explanation no longer matches the table
+  }, [search, category, type, severity, resetGroupExplain]);
   // Jump from a headline number or chart bar to the rows behind it.
   function drillDown(next: { category?: Category; type?: DiscrepancyType }) {
     setSearch("");
@@ -162,7 +169,20 @@ export default function Dashboard({ summary, ranAt, discrepancies }: Props) {
               <button onClick={resetFilters} className="rounded border px-3 py-2 text-sm hover:bg-gray-50">
                 Clear filters
               </button>
-            )}
+                       )}
+          </div>
+
+          <div className="space-y-2">
+            <button
+              onClick={() => groupExplain.run(groupIds)}
+              disabled={groupIds.length === 0 || groupExplain.state.status === "loading"}
+              className="rounded bg-black px-3 py-2 text-sm text-white disabled:opacity-50"
+            >
+              {groupExplain.state.status === "loading"
+                ? "Explaining…"
+                : `Explain ${filtered.length > 20 ? "the top 20" : `these ${filtered.length}`} with AI`}
+            </button>
+            <ExplanationView state={groupExplain.state} onRetry={() => groupExplain.run(groupIds)} />
           </div>
         </div>
 
