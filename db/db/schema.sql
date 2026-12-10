@@ -58,3 +58,8 @@ CREATE TABLE discrepancies (
 CREATE INDEX orders_user_idx        ON orders(user_id);
 CREATE INDEX payments_user_idx      ON payments(user_id);
 CREATE INDEX discrepancies_user_idx ON discrepancies(user_id);
+CREATE TABLE reconciliation_runs (
+  user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  summary JSONB NOT NULL,
+  ran_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
