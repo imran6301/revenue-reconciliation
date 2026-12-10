@@ -54,3 +54,18 @@ export type ReconciliationResult = {
   discrepancies: Discrepancy[];
   summary: ReconciliationSummary;
 };
+
+// A discrepancy as loaded from the database for the dashboard.
+// Amounts stay as decimal strings, exactly as Postgres returns NUMERIC.
+export type StoredDiscrepancy = {
+  id: string;
+  type: DiscrepancyType;
+  severity: Severity;
+  orderId: string | null;
+  transactionRef: string | null;
+  currency: string | null;
+  expectedAmount: string | null;
+  actualAmount: string | null;
+  amountAtRisk: string;
+  details: string;
+};
