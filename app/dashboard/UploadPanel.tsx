@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type ImportResult = { orders: number; payments: number; warnings: string[] };
+type ImportResult = { orders: number; payments: number; discrepancies: number; warnings: string[] };
 
 export default function UploadPanel() {
   const router = useRouter();
@@ -83,7 +83,8 @@ export default function UploadPanel() {
 
       {result && (
         <div className="mt-3 rounded bg-green-50 px-3 py-2 text-sm text-green-800">
-          Imported {result.orders} orders and {result.payments} payments.
+                    Imported {result.orders} orders and {result.payments} payments, and found{" "}
+          {result.discrepancies} discrepancies.
           {result.warnings.length > 0 && (
             <ul className="mt-2 list-disc pl-5 text-amber-800">
               {result.warnings.map((w) => (
