@@ -52,7 +52,7 @@ function DiscrepancyRow({ d }: { d: StoredDiscrepancy }) {
         <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">{d.orderId ?? "—"}</td>
         <td className="px-3 py-2 font-mono text-xs">{d.transactionRef ?? "—"}</td>
         <td className="whitespace-nowrap px-3 py-2 text-right">{formatAmount(d.expectedAmount, d.currency)}</td>
-        <td className="whitespace-nowrap px-3 py-2 text-right">{formatAmount(d.actualAmount, d.currency)}</td>
+        <td className="whitespace-nowrap px-3 py-2 text-right">{formatAmount(d.actualAmount, d.actualCurrency)}</td>
         <td className="whitespace-nowrap px-3 py-2 text-right font-medium">
           {Number(d.amountAtRisk) > 0 ? formatAmount(d.amountAtRisk, d.currency) : "—"}
         </td>

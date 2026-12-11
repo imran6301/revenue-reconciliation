@@ -4,10 +4,13 @@ import { DISCREPANCY_TYPES, type StoredDiscrepancy } from "@/lib/reconcile/types
 // Low temperature: we want consistent, factual explanations, not creative ones.
 // Not 0, so the wording stays natural; the facts come from the engine anyway.
 export const LLM_SETTINGS = {
-  model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+  model: process.env.LLM_MODEL || "gpt-4o-mini",
+  // Unset = OpenAI. Set it to use any OpenAI-compatible provider (e.g. Gemini).
+  baseURL: process.env.LLM_BASE_URL || undefined,
   temperature: 0.2,
-  maxCompletionTokens: 700,
-  timeoutMs: 20_000,
+  // Room for models that "think" before answering; the answer itself is short.
+  maxTokens: 2000,
+  timeoutMs: 25_000,
 };
 
 export type Explanation = {
@@ -121,7 +124,7 @@ export function parseExplanation(raw: string | null | undefined, allowedIds: Set
 }
 
 export async function explainDiscrepancies(items: StoredDiscrepancy[]): Promise<Explanation> {
-  const apiKey = process.env.OPENAI_API_KEY;
+   const apiKey = process.env.LLM_API_KEY;
   if (!apiKey) throw new ExplainError("AI explanations are not configured on this server.", 503);
 
   const input = buildInput(items);
@@ -131,14 +134,19 @@ export async function explainDiscrepancies(items: StoredDiscrepancy[]): Promise<
       ? "Explain this discrepancy."
       : `Explain this set of ${items.length} discrepancies as a group: the overall picture, the common causes, and what to do first.`;
 
-  const client = new OpenAI({ apiKey, timeout: LLM_SETTINGS.timeoutMs, maxRetries: 1 });
+  const client = new OpenAI({
+    apiKey,
+    baseURL: LLM_SETTINGS.baseURL,
+    timeout: LLM_SETTINGS.timeoutMs,
+    maxRetries: 1,
+  });
 
   let completion: OpenAI.Chat.Completions.ChatCompletion;
   try {
     completion = await client.chat.completions.create({
       model: LLM_SETTINGS.model,
       temperature: LLM_SETTINGS.temperature,
-      max_completion_tokens: LLM_SETTINGS.maxCompletionTokens,
+           max_tokens: LLM_SETTINGS.maxTokens,
       response_format: {
         type: "json_schema",
         json_schema: { name: "discrepancy_explanation", strict: true, schema: RESPONSE_SCHEMA },
@@ -148,10 +156,13 @@ export async function explainDiscrepancies(items: StoredDiscrepancy[]): Promise<
         { role: "user", content: `${task}\n\nDiscrepancies:\n${input}` },
       ],
     });
-  } catch (err) {
-    console.error("OpenAI request failed", err);
-    if (err instanceof OpenAI.APIError && err.status === 429) {
-      throw new ExplainError("The AI service is busy or out of credit. Please try again shortly.", 503);
+    } catch (err) {
+    console.error("LLM request failed", err);
+    if (err instanceof OpenAI.APIError && err.code === "insufficient_quota") {
+      throw new ExplainError("The AI service account has no credit left. Please contact the administrator.", 503);
+    }
+      if (err instanceof OpenAI.APIError && (err.status === 429 || err.status === 503)) {
+      throw new ExplainError("The AI service is busy right now. Please try again in a minute.", 503);
     }
     throw new ExplainError("Could not reach the AI service. Please try again.");
   }

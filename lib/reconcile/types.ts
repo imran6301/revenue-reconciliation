@@ -30,7 +30,8 @@ export type Discrepancy = {
   severity: Severity;
   orderId: string | null;
   transactionRef: string | null;
-  currency: string | null;
+   currency: string | null;       // currency of the order (expected side)
+  actualCurrency: string | null; // currency of the payment (actual side)
   expectedCents: number | null; // what the order system says
   actualCents: number | null;   // what the payment processor shows
   atRiskCents: number;          // estimated money lost, owed, or uncollected
@@ -64,6 +65,7 @@ export type StoredDiscrepancy = {
   orderId: string | null;
   transactionRef: string | null;
   currency: string | null;
+    actualCurrency: string | null;
   expectedAmount: string | null;
   actualAmount: string | null;
   amountAtRisk: string;

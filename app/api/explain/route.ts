@@ -5,7 +5,7 @@ import { loadDiscrepanciesByIds } from "@/lib/reconcile/queries";
 const MAX_ITEMS = 20;
 
 // Allow up to 30s on Vercel; the OpenAI call itself times out at 20s.
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   const session = await getSession();

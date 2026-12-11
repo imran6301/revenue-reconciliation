@@ -33,8 +33,12 @@ function byProcessedAt(a: PaymentRow, b: PaymentRow) {
 
 export function reconcile(orderRows: OrderRow[], paymentRows: PaymentRow[]): ReconciliationResult {
   const discrepancies: Discrepancy[] = [];
-  const add = (type: DiscrepancyType, d: Omit<Discrepancy, "type" | "severity">) =>
-    discrepancies.push({ type, severity: DISCREPANCY_TYPES[type].severity, ...d });
+  // actualCurrency defaults to the order's currency; only a currency mismatch overrides it.
+  const add = (
+    type: DiscrepancyType,
+    d: Omit<Discrepancy, "type" | "severity" | "actualCurrency"> & { actualCurrency?: string | null },
+  ) =>
+    discrepancies.push({ type, severity: DISCREPANCY_TYPES[type].severity, ...d, actualCurrency: d.actualCurrency ?? d.currency });
 
   // Sort inputs first so the output never depends on file row order.
   const orders = [...orderRows].sort(byOrderId);
@@ -186,7 +190,7 @@ export function reconcile(orderRows: OrderRow[], paymentRows: PaymentRow[]): Rec
 
     if (charge.currency !== cur) {
       add("currency_mismatch", {
-        orderId: id, transactionRef: charge.transactionRef, currency: cur,
+        orderId: id, transactionRef: charge.transactionRef, currency: cur, actualCurrency: charge.currency,
         expectedCents: expected, actualCents: chargeCents, atRiskCents: expected,
         details: `Order is in ${cur} but was charged in ${charge.currency} (${money(chargeCents, charge.currency)}). The numbers look equal but the real value differs, so the amount collected can't be confirmed.`,
       });

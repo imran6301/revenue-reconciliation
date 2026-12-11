@@ -12,6 +12,7 @@ function toStored(r: Record<string, unknown>): StoredDiscrepancy {
     orderId: r.order_id as string | null,
     transactionRef: r.transaction_ref as string | null,
     currency: r.currency as string | null,
+        actualCurrency: r.actual_currency as string | null,
     expectedAmount: r.expected_amount as string | null,
     actualAmount: r.actual_amount as string | null,
     amountAtRisk: r.amount_at_risk as string,
@@ -21,7 +22,7 @@ function toStored(r: Record<string, unknown>): StoredDiscrepancy {
 
 export async function loadDiscrepancies(userId: string): Promise<StoredDiscrepancy[]> {
   const rows = await sql`
-    SELECT id, type, severity, order_id, transaction_ref, currency,
+    SELECT id, type, severity, order_id, transaction_ref, currency,actual_currency
            expected_amount, actual_amount, amount_at_risk, details
     FROM discrepancies
     WHERE user_id = ${userId}
@@ -32,7 +33,7 @@ export async function loadDiscrepancies(userId: string): Promise<StoredDiscrepan
 
 export async function loadDiscrepanciesByIds(userId: string, ids: string[]): Promise<StoredDiscrepancy[]> {
   const rows = await sql`
-    SELECT id, type, severity, order_id, transaction_ref, currency,
+    SELECT id, type, severity, order_id, transaction_ref, currency,actual_currency
            expected_amount, actual_amount, amount_at_risk, details
     FROM discrepancies
     WHERE user_id = ${userId} AND id = ANY(${ids}::bigint[])

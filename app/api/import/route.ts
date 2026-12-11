@@ -68,13 +68,14 @@ export async function POST(req: Request) {
         ) AS t`,
               sql`
         INSERT INTO discrepancies (user_id, type, severity, order_id, transaction_ref,
-          currency, expected_amount, actual_amount, amount_at_risk, details)
+                    currency, actual_currency, expected_amount, actual_amount, amount_at_risk, details)
         SELECT ${userId}::uuid, t.* FROM unnest(
           ${d.map((x) => x.type)}::text[],
           ${d.map((x) => x.severity)}::text[],
           ${d.map((x) => x.orderId)}::text[],
           ${d.map((x) => x.transactionRef)}::text[],
           ${d.map((x) => x.currency)}::text[],
+                    ${d.map((x) => x.actualCurrency)}::text[],
           ${d.map((x) => toAmount(x.expectedCents))}::numeric[],
           ${d.map((x) => toAmount(x.actualCents))}::numeric[],
           ${d.map((x) => toAmount(x.atRiskCents))}::numeric[],
