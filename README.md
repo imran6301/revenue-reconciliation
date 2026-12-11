@@ -2,7 +2,7 @@
 
 A web app that reconciles an online store's order export against its payment processor export, and shows where the two disagree and how much money is involved.
 
-- **Live app:** https://revenue-reconciliation-rosy.vercel.app
+- **Live app:** https://revenue-reconciliation-ecru.vercel.app/
 - **Backend:** same deployment. The API lives under `/api/*` on the same domain.
 - **Test account:** `demo@example.com` / `Demo12345!` (data already imported). Sign-up is also open.
 
